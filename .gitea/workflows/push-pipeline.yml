@@ -23,7 +23,7 @@ jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
   # ----------------------------------------------------------------
-  linting:
+  yaml-linting:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       helm_dir: "./helm-chart/kubernetes-app-nginx"
