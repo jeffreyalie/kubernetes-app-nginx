@@ -41,10 +41,10 @@ jobs:
     needs: [yaml-linting]                 # use your lint job id(s)
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     env:
-      VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
-      HARBOR_ADDRESS:  ${{ secrets.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
+      HARBOR_ADDRESS: ${{ secrets.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
     steps:
       - uses: azure/setup-kubectl@v4
 
@@ -65,7 +65,7 @@ jobs:
             | jq -r '.data.data.kubeconfig' > ~/.kube/config
           chmod 600 ~/.kube/config
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
-     
+
       # Used by container to pull image from harbor via deployment.yaml
       - name: Create harbor-pull secret in namespaces
         run: |
