@@ -232,7 +232,7 @@ jobs:
 
       - name: Summary
         run: |
-          echo "${{env.IMAGE_REPO}}"
-          echo "{{ env.IMAGE_TAG }}"
-          echo "{{ env.RELEASE_NAME }}"
-          echo "{{ env.ACCESS_URL }}"
+          echo Image repo is "${{ env.IMAGE_REPO }}"
+          echo Image tag is "${{ env.IMAGE_TAG }}"
+          echo Deployemnt name is "${{ env.RELEASE_NAME }}"
+          echo Access URL is "${{ env.ACCESS_URL }}"
