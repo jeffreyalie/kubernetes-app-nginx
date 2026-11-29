@@ -1,4 +1,4 @@
-name: (dev → staging)
+name: (dev → staging) complete
 
 # ------------------------------------------------------------------
 # Switch to pull_request: trigger once you've validated this works:
