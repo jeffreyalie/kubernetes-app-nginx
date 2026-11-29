@@ -24,9 +24,36 @@ jobs:
   # Job 0: Linting
   # ----------------------------------------------------------------
   yaml-linting:
-    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
-    with:
-      helm_dir: "./helm-chart/kubernetes-app-nginx"
+  yaml-linting:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install helm
+        uses: azure/setup-helm@v4
+        with:
+          version: 'v3.16.4'
+
+      - name: Install yamllint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yamllint
+
+      - name: Install actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.7
+          sudo mv ./actionlint /usr/local/bin/
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yaml .
+
+      - name: Run actionlint
+        run: actionlint ./.gitea/workflows/*.yml
+
+      - name: Helm lint
+        run: helm lint ${{ env.HELM_CHART_PATH }}     # <- change to your chart folder
+
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
