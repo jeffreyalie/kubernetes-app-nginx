@@ -75,7 +75,7 @@ jobs:
 
           for NS in dev staging; do
             kubectl create secret docker-registry harbor-pull \
-              --docker-server="${{ env.HARBOR_ADDRESS }}"" \
+              --docker-server="${{ env.HARBOR_ADDRESS }}" \
               --docker-username="$HARBOR_USERNAME" \
               --docker-password="$HARBOR_PASSWORD" \
               -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
