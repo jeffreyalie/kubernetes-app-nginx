@@ -16,6 +16,7 @@ env:
   IMAGE_TAG: pr-live-${{ github.run_number }}
   RELEASE_NAME: kubernetes-app-nginx
   HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
+  HARBOR_ADDRESS: harbor.local
   ACCESS_URL: live.nginx.local
 
 jobs:
@@ -26,12 +27,70 @@ jobs:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       helm_dir: "./helm-chart/kubernetes-app-nginx"
+  # ----------------------------------------------------------------
+  # Job 0.1: Create name space secrets used within microk8s
+  # ----------------------------------------------------------------
+  namespace-secrets:
+    name: Create namespace secrets
+    runs-on: ubuntu-latest        # or your self-hosted label
+    needs: [yaml-linting]                 # use your lint job id(s)
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    env:
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+      HARBOR_ADDRESS: ${{ env.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
+    steps:
+      - uses: azure/setup-kubectl@v4
+
+      - name: Login to OpenBao
+        run: |
+          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token')
+          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$T"
+          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
+
+      - name: Fetch kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/microk8s" \
+            | jq -r '.data.data.kubeconfig' > ~/.kube/config
+          chmod 600 ~/.kube/config
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
+
+      # Used by container to pull image from harbor via deployment.yaml
+      - name: Create harbor-pull secret in namespaces
+        run: |
+          HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/harbor")
+          HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
+          HARBOR_PASSWORD=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_password')
+          for v in "$HARBOR_USERNAME" "$HARBOR_PASSWORD"; do
+            [ -n "$v" ] && [ "$v" != "null" ] || { echo "missing harbor creds"; exit 1; }
+          done
+          echo "::add-mask::$HARBOR_USERNAME"
+          echo "::add-mask::$HARBOR_PASSWORD"
+
+          for NS in dev staging; do
+            kubectl create secret docker-registry harbor-pull \
+              --docker-server="$HARBOR_ADDRESS" \
+              --docker-username="$HARBOR_USERNAME" \
+              --docker-password="$HARBOR_PASSWORD" \
+              -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
+          done
+
+      - name: Cleanup
+        if: always()
+        run: rm -f ~/.kube/config
 
   # ----------------------------------------------------------------
   # Job 1: Build & push the Docker image (no approval needed)
   # ----------------------------------------------------------------
   build:
-    needs: linting
+    needs: namespace-secrets
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

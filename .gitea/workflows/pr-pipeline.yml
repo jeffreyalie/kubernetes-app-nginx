@@ -22,6 +22,7 @@ env:
   IMAGE_TAG: pr-${{ github.run_number }}
   RELEASE_NAME: kubernetes-app-nginx
   HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
+  HARBOR_ADDRESS: harbor.local
   ACCESS_URL: "dev-nginx.local and staging-nginx.local"
 
 jobs:
@@ -44,7 +45,7 @@ jobs:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
-      HARBOR_ADDRESS: ${{ secrets.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
+      HARBOR_ADDRESS: ${{ env.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
     steps:
       - uses: azure/setup-kubectl@v4
 
@@ -125,8 +126,8 @@ jobs:
             -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
 
-          HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.username')
-          HARBOR_PASSWORD=$(echo "$HARBOR_SECRET" | jq -r '.data.data.password')
+          HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.runner_username')
+          HARBOR_PASSWORD=$(echo "$HARBOR_SECRET" | jq -r '.data.data.runner_password')
 
           [ -n "$HARBOR_USERNAME" ] && [ "$HARBOR_USERNAME" != "null" ]
           [ -n "$HARBOR_PASSWORD" ] && [ "$HARBOR_PASSWORD" != "null" ]
