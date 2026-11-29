@@ -11,6 +11,7 @@ help:
 	@echo "Available targets:"
 	@echo "  lint-yaml - Check YAML syntax"
 	@echo "  lint-helm - Lint Helm charts"
+	@echo "  lint-action - Lint workflow action"
 
 lint-yaml:
 	@echo "Checking YAML syntax..."

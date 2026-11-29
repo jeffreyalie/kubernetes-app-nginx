@@ -45,7 +45,6 @@ jobs:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
-      HARBOR_ADDRESS: ${{ env.HARBOR_ADDRESS }}   # or vars.HARBOR_ADDRESS
     steps:
       - uses: azure/setup-kubectl@v4
 
@@ -82,7 +81,7 @@ jobs:
 
           for NS in dev staging; do
             kubectl create secret docker-registry harbor-pull \
-              --docker-server="$HARBOR_ADDRESS" \
+              --docker-server="${{ env.HARBOR_ADDRESS }}" \
               --docker-username="$HARBOR_USERNAME" \
               --docker-password="$HARBOR_PASSWORD" \
               -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
