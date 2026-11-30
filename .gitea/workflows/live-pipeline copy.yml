@@ -33,7 +33,7 @@ jobs:
   namespace-secrets:
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
-    needs: [yaml-linting]                 # use your lint job id(s)
+    # needs: [yaml-linting]                 # use your lint job id(s)
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     env:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
