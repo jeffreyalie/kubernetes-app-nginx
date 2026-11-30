@@ -23,10 +23,10 @@ jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
   # ----------------------------------------------------------------
-  yaml-linting:
-    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
-    with:
-      helm_dir: "./helm-chart/kubernetes-app-nginx"
+  # yaml-linting:
+  #   uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+  #   with:
+  #     helm_dir: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: azure/setup-kubectl@v4
 
-      - uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
+      - uses: self:admin/reusable-actions/kubernetes/connect_openbao@main
 
   #     - name: Fetch kubeconfig
   #       run: |
