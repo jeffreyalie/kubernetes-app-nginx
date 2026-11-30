@@ -60,7 +60,7 @@ jobs:
   #       if: always() # MUST USE
 
   docker-build:
-    uses: /admin/reusable-workflow-docker-push/.gitea/workflows/docker_build_push.yaml@main
+    uses: self:/admin/reusable-workflow-docker-push/.gitea/workflows/docker_build_push.yaml@main
     with: 
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
