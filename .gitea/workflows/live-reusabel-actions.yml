@@ -27,15 +27,15 @@ jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
   # ----------------------------------------------------------------
-  # yaml-linting:
-  #   uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
-  #   with:
-  #     helm_dir: "./helm-chart/kubernetes-app-nginx"
+  yaml-linting:
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+    with:
+      helm_dir: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
-    # needs: yaml-linting
+    needs: yaml-linting
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
@@ -44,19 +44,19 @@ jobs:
       - uses: azure/setup-kubectl@v4
 
       - name: Connecto to Openbao
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
+        uses: self:admin/reusable-actions/kubernetes/connect_openbao@main
 
       - name: Get kubeconfig for helm connection
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
+        uses: self:admin/reusable-actions/kubernetes/get_kubeconfig@main
 
       - name: Create harbor-pull secret to namespace for container to pull
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        uses: self:admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
         with:
           IMAGEPULLSECRETS: harbor-pull
           NAMESPACE: live
 
       - name: Delete kubeconfig file
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
+        uses: self:admin/reusable-actions/kubernetes/delete_kubeconfig@main
         if: always()    # MUST USE
 
   # ----------------------------------------------------------------
