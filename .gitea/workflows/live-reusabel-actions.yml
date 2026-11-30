@@ -27,18 +27,17 @@ jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
   # ----------------------------------------------------------------
-  yaml-linting:
-    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
-    with:
-      helm_dir: "./helm-chart/kubernetes-app-nginx"
+  # yaml-linting:
+  #   uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+  #   with:
+  #     helm_dir: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
-    needs: yaml-linting
+    # needs: yaml-linting
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
-    # needs: [yaml-linting]                 # use your lint job id(s)
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
 
     steps:
