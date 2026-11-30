@@ -1,4 +1,4 @@
-name: (live) - complete -test
+name: (live) - reusable actions
 
 # ------------------------------------------------------------------
 # Switch to push: trigger once you've validated this works:
@@ -43,16 +43,9 @@ jobs:
       - uses: azure/setup-kubectl@v4
 
       - uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
-
-  #     - name: Fetch kubeconfig
-  #       run: |
-  #         mkdir -p ~/.kube
-  #         curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
-  #           "${VAULT_ADDR}/v1/homelab/data/microk8s" \
-  #           | jq -r '.data.data.kubeconfig' > ~/.kube/config
-  #         chmod 600 ~/.kube/config
-  #         [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
-
+      
+      - uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
+      
   #     # Used by container to pull image from harbor via deployment.yaml
   #     - name: Create harbor-pull secret in namespaces
   #       run: |
