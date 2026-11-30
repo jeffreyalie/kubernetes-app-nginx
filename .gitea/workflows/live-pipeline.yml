@@ -73,7 +73,7 @@ jobs:
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
 
-          for NS in live staging; do
+          for NS in live; do
             kubectl create secret docker-registry harbor-pull \
               --docker-server="${{ env.HARBOR_ADDRESS }}" \
               --docker-username="$HARBOR_USERNAME" \

@@ -53,6 +53,7 @@ jobs:
         uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
         with:
           IMAGEPULLSECRETS: harbor-pull
+          NAMESPACE: live
 
 
 
