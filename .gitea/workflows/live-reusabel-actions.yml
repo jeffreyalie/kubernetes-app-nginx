@@ -45,7 +45,7 @@ jobs:
 
   #     - name: Connecto to Openbao
   #       uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
-      
+
   #     - name: Get kubeconfig for helm connection
   #       uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
 
@@ -54,7 +54,7 @@ jobs:
   #     #   with:
   #     #     IMAGEPULLSECRETS: harbor-pull
   #     #     NAMESPACE: live
-      
+
   #     - name: Delete kubeconfig file
   #       uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
   #       if: always() # MUST USE
@@ -62,7 +62,7 @@ jobs:
   docker-build:
     needs: yaml-linting
     uses: admin/reusable-workflow-docker-push/.gitea/workflows/docker_build_push.yaml@main
-    with: 
+    with:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
