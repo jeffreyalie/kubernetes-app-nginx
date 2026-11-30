@@ -56,8 +56,8 @@ jobs:
       #     NAMESPACE: live
       
       - name: Delete kubeconfig file
-        if: alwaus ()
         uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
+        if: alwaus () # MUST USE
 
   # # ----------------------------------------------------------------
   # # Job 1: Build & push the Docker image (no approval needed)
