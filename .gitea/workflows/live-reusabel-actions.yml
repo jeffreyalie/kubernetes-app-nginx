@@ -18,6 +18,10 @@ env:
   HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
   HARBOR_ADDRESS: harbor.local
   ACCESS_URL: live.nginx.local
+  # Defined in gitea repo level secrets
+  VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+  VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+  VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -35,37 +39,22 @@ jobs:
     runs-on: ubuntu-latest        # or your self-hosted label
     # needs: [yaml-linting]                 # use your lint job id(s)
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    env:
-      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
     steps:
       - uses: azure/setup-kubectl@v4
 
-      - uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
+      - name: Connecto to Openbao
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
       
-      - uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
-      
-  #     # Used by container to pull image from harbor via deployment.yaml
-  #     - name: Create harbor-pull secret in namespaces
-  #       run: |
-  #         HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
-  #           "${VAULT_ADDR}/v1/homelab/data/harbor")
-  #         HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
-  #         HARBOR_PASSWORD=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_password')
-  #         for v in "$HARBOR_USERNAME" "$HARBOR_PASSWORD"; do
-  #           [ -n "$v" ] && [ "$v" != "null" ] || { echo "missing harbor creds"; exit 1; }
-  #         done
-  #         echo "::add-mask::$HARBOR_USERNAME"
-  #         echo "::add-mask::$HARBOR_PASSWORD"
+      - name: Get kubeconfig for helm connection
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
 
-  #         for NS in live staging; do
-  #           kubectl create secret docker-registry harbor-pull \
-  #             --docker-server="${{ env.HARBOR_ADDRESS }}" \
-  #             --docker-username="$HARBOR_USERNAME" \
-  #             --docker-password="$HARBOR_PASSWORD" \
-  #             -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
-  #         done
+      - name: Create harbor-pull secret to namespace for container to pull
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        with:
+          IMAGEPULLSECRETS: harbor-pull
+
+
 
   #     - name: Cleanup
   #       if: always()
