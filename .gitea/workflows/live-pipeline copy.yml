@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: azure/setup-kubectl@v4
 
-      - uses: admin/reusable-actions/kubernetes/connect_openbao@main
+      - uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
 
   #     - name: Fetch kubeconfig
   #       run: |
