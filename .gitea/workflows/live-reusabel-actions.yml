@@ -27,10 +27,10 @@ jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
   # ----------------------------------------------------------------
-  # yaml-linting:
-  #   uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
-  #   with:
-  #     helm_dir: "./helm-chart/kubernetes-app-nginx"
+  yaml-linting:
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+    with:
+      helm_dir: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
@@ -60,7 +60,8 @@ jobs:
   #       if: always() # MUST USE
 
   docker-build:
-    uses: self:/admin/reusable-workflow-docker-push/.gitea/workflows/docker_build_push.yaml@main
+    needs: yaml-linting
+    uses: /admin/reusable-workflow-docker-push/.gitea/workflows/docker_build_push.yaml@main
     with: 
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
