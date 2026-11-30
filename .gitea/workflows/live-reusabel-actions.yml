@@ -44,19 +44,19 @@ jobs:
       - uses: azure/setup-kubectl@v4
 
       - name: Connecto to Openbao
-        uses: admin/reusable-actions/kubernetes/connect_openbao@main
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
 
       - name: Get kubeconfig for helm connection
-        uses: admin/reusable-actions/kubernetes/get_kubeconfig@main
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
 
       - name: Create harbor-pull secret to namespace for container to pull
-        uses: admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
         with:
           IMAGEPULLSECRETS: harbor-pull
           NAMESPACE: live
 
       - name: Delete kubeconfig file
-        uses: admin/reusable-actions/kubernetes/delete_kubeconfig@main
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
         if: always()    # MUST USE
 
   # ----------------------------------------------------------------
