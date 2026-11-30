@@ -45,20 +45,20 @@ jobs:
       - uses: azure/setup-kubectl@v4
 
       - name: Connecto to Openbao
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
+        uses: self:admin/reusable-actions/kubernetes/connect_openbao@main
 
       - name: Get kubeconfig for helm connection
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
+        uses: self:admin/reusable-actions/kubernetes/get_kubeconfig@main
 
-      # - name: Create harbor-pull secret to namespace for container to pull
-      #   uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
-      #   with:
-      #     IMAGEPULLSECRETS: harbor-pull
-      #     NAMESPACE: live
+      - name: Create harbor-pull secret to namespace for container to pull
+        uses: self:admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        with:
+          IMAGEPULLSECRETS: harbor-pull
+          NAMESPACE: live
 
       - name: Delete kubeconfig file
-        uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
-        if: always() # MUST USE
+        uses: self:admin/reusable-actions/kubernetes/delete_kubeconfig@main
+        if: always()    # MUST USE
 
   # ----------------------------------------------------------------
   # Job 1: Docker build and push image
@@ -80,10 +80,12 @@ jobs:
     needs: docker-build
     uses: admin/reusable-workflow-docker-push/.gitea/workflows/deploy_harbor_image.yaml@main
     with:
+      NAMESPACE: live
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
       IMAGE_TAG: pr-live-${{ github.run_number }}
       RELEASE_NAME: kubernetes-app-nginx
       HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
+      VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
       ACCESS_URL: live.nginx.local
     secrets:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
