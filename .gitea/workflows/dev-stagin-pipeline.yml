@@ -11,13 +11,21 @@ on:
   workflow_dispatch:
 
 env:
-  # MicroK8s server IP (update in Gitea org secrets when changing)
-  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-  IMAGE_TAG: pr-${{ github.run_number }}
-  RELEASE_NAME: kubernetes-app-nginx
-  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
+  # For docker build and push
   HARBOR_ADDRESS: harbor.local
-  ACCESS_URL: "dev-nginx.local and staging-nginx.local"
+  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
+  IMAGE_TAG: pr-live-${{ github.run_number }}
+  RELEASE_NAME: kubernetes-app-nginx
+  # for helm and kubectl commands
+  IMAGEPULLSECRETS: harbor-pull
+  NAMESPACE: live
+  VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
+  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
+  ACCESS_URL: live.nginx.local
+  # Secrets from gitea repo level secrets
+  VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+  VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+  VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -34,14 +42,9 @@ jobs:
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    env:
-      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
     steps:
       - uses: azure/setup-kubectl@v4
-
       - name: Login to OpenBao
         run: |
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -74,8 +77,8 @@ jobs:
           echo "::add-mask::$HARBOR_PASSWORD"
 
           for NS in dev staging; do
-            kubectl create secret docker-registry harbor-pull \
-              --docker-server="${{ env.HARBOR_ADDRESS }}" \
+            kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
+              --docker-server="$HARBOR_ADDRESS" \
               --docker-username="$HARBOR_USERNAME" \
               --docker-password="$HARBOR_PASSWORD" \
               -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
@@ -96,10 +99,6 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Connect to Harbor via OpenBao credentials for docker push
-        env:
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
         run: |
           # Authenticate with AppRole
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -139,15 +138,15 @@ jobs:
       - name: Build Docker image
         run: |
           docker build \
-            -t ${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }} \
+            -t "$IMAGE_REPO:$IMAGE_TAG" \
             ./app
 
       - name: Push to Harbor
         run: |
-          docker push ${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }}
+          docker push "$IMAGE_REPO:$IMAGE_TAG"
 
       - name: Summary
-        run: echo "Built and pushed ${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }}"
+        run: echo Built and pushed "$IMAGE_REPO:$IMAGE_TAG" successfully
 
   # ----------------------------------------------------------------
   # Job 2: Deploy to dev  (requires 'dev' environment approval)
@@ -155,10 +154,6 @@ jobs:
   deploy-dev-pr:
     needs: build-pr
     runs-on: ubuntu-latest
-
-    env:
-      NAMESPACE: dev
-      VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-dev.yaml
 
     steps:
       - name: Checkout
@@ -173,10 +168,7 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Fetch MicroK8s kubeconfig from OpenBao for helm deployment
-        env:
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           # Authenticate with AppRole
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -205,23 +197,22 @@ jobs:
         run: |
           export KUBECONFIG=/tmp/kubeconfig
 
-          helm upgrade --install ${{ env.RELEASE_NAME }} ${{ env.HELM_CHART_PATH }} \
-            --namespace ${{ env.NAMESPACE }} \
+          helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
+            --namespace "$NAMESPACE" \
             --create-namespace \
-            --values ${{ env.VALUES_FILE }} \
-            --set image.repository=${{ env.IMAGE_REPO }} \
-            --set image.tag=${{ env.IMAGE_TAG }} \
+            --values "$VALUES_FILE" \
+            --set image.repository="$IMAGE_REPO" \
+            --set image.tag="$IMAGE_TAG" \
             --wait --timeout 2m
 
-            echo "${{ env.RELEASE_NAME }} deployed to ${{env.NAMESPACE}} successfully"
+            echo "$RELEASE_NAME" deployed to "$NAMESPACE" successfully
 
       - name: Verify rollout
         run: |
           export KUBECONFIG=/tmp/kubeconfig
-          kubectl rollout restart deployment/${{ env.RELEASE_NAME }} -n ${{ env.NAMESPACE }}
-          kubectl rollout status deployment/${{ env.RELEASE_NAME }} -n ${{ env.NAMESPACE }} --timeout=90s
+          kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
 
-          echo "${{ env.RELEASE_NAME }} restarted successfully"
+          echo "$RELEASE_NAME" restarted successfully
 
       - name: Cleanup kubeconfig
         if: always()
@@ -237,10 +228,6 @@ jobs:
     needs: deploy-dev-pr
     runs-on: ubuntu-latest
 
-    env:
-      NAMESPACE: staging
-      VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-staging.yaml
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -254,10 +241,7 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Fetch MicroK8s kubeconfig from OpenBao for helm deployment
-        env:
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
             -H "Content-Type: application/json" \
@@ -277,25 +261,25 @@ jobs:
           [ -s /tmp/kubeconfig ] || { echo "ERROR: empty kubeconfig"; exit 1; }
 
       - name: Deploy to staging namespace
+
         run: |
           export KUBECONFIG=/tmp/kubeconfig
 
-          helm upgrade --install ${{ env.RELEASE_NAME }} ${{ env.HELM_CHART_PATH }} \
-            --namespace ${{ env.NAMESPACE }} \
+          helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
+            --namespace "$NAMESPACE" \
             --create-namespace \
-            --values ${{ env.VALUES_FILE }} \
-            --set image.repository=${{ env.IMAGE_REPO }} \
-            --set image.tag=${{ env.IMAGE_TAG }} \
+            --values "$VALUES_FILE" \
+            --set image.repository="$IMAGE_REPO" \
+            --set image.tag="$IMAGE_TAG" \
             --wait --timeout 2m
 
-            echo "${{ env.RELEASE_NAME }} deplyed successfully to ${{env.NAMESPACE}}"
+            echo "$RELEASE_NAME" deployed to "$NAMESPACE" successfully
 
       - name: Verify rollout
         run: |
           export KUBECONFIG=/tmp/kubeconfig
-          kubectl rollout restart deployment/${{ env.RELEASE_NAME }} -n ${{ env.NAMESPACE }}
-          kubectl rollout status deployment/${{ env.RELEASE_NAME }} -n ${{ env.NAMESPACE }} --timeout=90s
-          echo "${{env.RELEASE_NAME}} restarted successfully"
+           kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
+          echo "$RELEASE_NAME restarted successfully"
 
       - name: Cleanup kubeconfig
         if: always()
@@ -306,7 +290,7 @@ jobs:
 
       - name: Summary
         run: |
-          echo Image repo is "${{ env.IMAGE_REPO }}"
-          echo Image tag is "${{ env.IMAGE_TAG }}"
-          echo Deployemnt name is "${{ env.RELEASE_NAME }}"
-          echo Access URL is "${{ env.ACCESS_URL }}"
+          echo Image repo is "$IMAGE_REPO"
+          echo Image tag is "$IMAGE_TAG"
+          echo Deployemnt name is "$RELEASE_NAME"
+          echo Access URL is "$ACCESS_URL"
