@@ -42,7 +42,7 @@ jobs:
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
-  
+
     steps:
       - uses: azure/setup-kubectl@v4
       - name: Login to OpenBao
@@ -76,7 +76,7 @@ jobs:
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
 
-          for NS in live; do
+          for NS in "$NAMESPACE"; do
             kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
               --docker-server="${{ env.HARBOR_ADDRESS }}" \
               --docker-username="$HARBOR_USERNAME" \
