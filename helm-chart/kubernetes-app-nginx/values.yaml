@@ -15,7 +15,7 @@ service:
 #    port: 80
 #    nodePort: 30080
 
-ingress:
-  enabled: true
-  className: "public"
-  host: "kubernetes-app-nginx.local"
+# ingress:
+#   enabled: true
+#   className: "public"
+#   host: "kubernetes-app-nginx.local"

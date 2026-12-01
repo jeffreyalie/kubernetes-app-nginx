@@ -1,6 +1,6 @@
 # helm-chart/values-live.yaml
 # Overrides for the live environment
-# replicaCount: 1
+replicaCount: 1
 
 image:
   repository: harbor.local/microk8s/kubernetes-app-nginx
