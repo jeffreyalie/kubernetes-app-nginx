@@ -34,7 +34,7 @@ jobs:
   yaml-linting:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
-      helm_dir: "./helm-chart/kubernetes-app-nginx"
+      HELM_DIR: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
@@ -78,7 +78,7 @@ jobs:
 
           for NS in "$NAMESPACE"; do
             kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
-              --docker-server="${{ env.HARBOR_ADDRESS }}" \
+              --docker-server="$HARBOR_ADDRESS" \
               --docker-username="$HARBOR_USERNAME" \
               --docker-password="$HARBOR_PASSWORD" \
               -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
