@@ -10,12 +10,7 @@ service:
   port: 80  # Thisis the port that the service will expose. You can change it to any port you want.
   targetPort: 80  # This MUST match your nginx container port in deployment.yaml
 
-# service:
-#    type: NodePort
-#    port: 80
-#    nodePort: 30080
-
-# ingress:
-#   enabled: true
-#   className: "public"
-#   host: "kubernetes-app-nginx.local"
+ingress:
+  enabled: true
+  className: "public"
+  host: "kubernetes-app-nginx.local"
