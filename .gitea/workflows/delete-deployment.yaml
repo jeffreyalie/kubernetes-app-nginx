@@ -64,7 +64,7 @@ jobs:
           # if it was created manually or via a different hook.
           kubectl delete configmap go-lxd-vm-dashboard-grafana-dashboard \
             --namespace ${{ github.event.inputs.namespace }} --ignore-not-found
-      
+
       - name: Cleanup kubeconfig
         if: always()
         run: |
