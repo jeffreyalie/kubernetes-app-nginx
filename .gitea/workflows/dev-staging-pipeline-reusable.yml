@@ -73,35 +73,33 @@ jobs:
   # ----------------------------------------------------------------
   # Job 2: Helm deploy image
   # ----------------------------------------------------------------
-  deploy-dev-image:
+  deploy-image:
     needs: docker-build
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/deploy_harbor_image.yaml@main
+
+    strategy:   # for
+      max-parallel: 1
+      fail-fast: true
+      matrix:   # condition count 
+        include:
+          - namespace: dev
+            values_file: ./helm-chart/kubernetes-app-nginx/values-dev.yaml
+            access_url: dev.nginx.local
+
+          - namespace: staging
+            values_file: ./helm-chart/kubernetes-app-nginx/values-staging.yaml
+            access_url: staging.nginx.local
+
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/deploy_harbor_image.yaml@main    # do
+
     with:
-      NAMESPACE: dev
+      NAMESPACE: ${{ matrix.namespace }}
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
       IMAGE_TAG: pr-${{ github.run_number }}
       RELEASE_NAME: kubernetes-app-nginx
       HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
-      VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-dev.yaml
-      ACCESS_URL: dev.nginx.local
-    secrets:
-      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
-  # ----------------------------------------------------------------
-  # Job 3: Helm deploy staging image
-  # ----------------------------------------------------------------
-  deploy-staging-image:
-    needs: deploy-dev-image
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/deploy_harbor_image.yaml@main
-    with:
-      NAMESPACE: staging
-      IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      IMAGE_TAG: pr-${{ github.run_number }}
-      RELEASE_NAME: kubernetes-app-nginx
-      HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
-      VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-staging.yaml
-      ACCESS_URL: staging.nginx.local
+      VALUES_FILE: ${{ matrix.values_file }}
+      ACCESS_URL: ${{ matrix.access_url }}
+
     secrets:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}

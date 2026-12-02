@@ -12,10 +12,7 @@ on:
 
 env:
   # For docker build and push
-  HARBOR_ADDRESS: harbor.local
-  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-  IMAGE_TAG: pr-live-${{ github.run_number }}
-  RELEASE_NAME: kubernetes-app-nginx
+
   # for helm and kubectl commands
   IMAGEPULLSECRETS: harbor-pull
   NAMESPACE: live
@@ -76,7 +73,7 @@ jobs:
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
 
-          for NS in "$NAMESPACE"; do
+          for NS in $NAMESPACE; do
             kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
               --docker-server="$HARBOR_ADDRESS" \
               --docker-username="$HARBOR_USERNAME" \
@@ -94,6 +91,12 @@ jobs:
   build:
     needs: namespace-secrets
     runs-on: ubuntu-latest
+    env:
+      HARBOR_ADDRESS: harbor.local
+      IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
+      IMAGE_TAG: pr-live-${{ github.run_number }}
+      RELEASE_NAME: kubernetes-app-nginx
+    
     steps:
       - name: Checkout
         uses: actions/checkout@v4

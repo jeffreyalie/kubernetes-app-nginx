@@ -18,7 +18,7 @@ env:
   RELEASE_NAME: kubernetes-app-nginx
   # for helm and kubectl commands
   IMAGEPULLSECRETS: harbor-pull
-  NAMESPACE: live
+  NAMESPACE: "dev staging"
   VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
   HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
   ACCESS_URL: live.nginx.local
