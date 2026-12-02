@@ -10,19 +10,6 @@ name: (dev - staging) - reusable actions
 on:
   workflow_dispatch:
 
-env:
-  # MicroK8s server IP (update in Gitea org secrets when changing)
-  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-  IMAGE_TAG: pr-live-${{ github.run_number }}
-  RELEASE_NAME: kubernetes-app-nginx
-  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
-  HARBOR_ADDRESS: harbor.local
-  ACCESS_URL: live.nginx.local
-  # Defined in gitea repo level secrets
-  VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-  VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-  VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
-
 jobs:
   # ----------------------------------------------------------------
   # Job 0: Linting
@@ -30,33 +17,45 @@ jobs:
   yaml-linting:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
-      HELM_DIR: "./helm-chart/kubernetes-app-nginx"
+      HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
   # Job 0.1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
-  # namespace-secrets:
-  #   needs: yaml-linting
-  #   name: Create namespace secrets
-  #   runs-on: ubuntu-latest        # or your self-hosted label
+  namespace-secrets:
+    needs: yaml-linting
+    name: Create namespace secrets
+    runs-on: ubuntu-latest        # or your self-hosted label
+    env:
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
-  #   steps:
-  #     - uses: azure/setup-kubectl@v4
+    steps:
+      - uses: azure/setup-kubectl@v4
 
-  #     - name: Connecto to Openbao
-  #       uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
+      - name: Connecto to Openbao
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/connect_openbao@main
 
-  #     - name: Get kubeconfig for helm connection
-  #       uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
+      - name: Get kubeconfig for helm connection
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/get_kubeconfig@main
 
-  #     - name: Create harbor-pull secret to namespace for container to pull
-  #       uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
-  #       with:
-  #         IMAGEPULLSECRETS: harbor-pull
-  #         NAMESPACE: live
+      - name: Create harbor-pull secret to dev
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        with:
+          IMAGEPULLSECRETS: harbor-pull
+          NAMESPACE: dev
+          HARBOR_ADDRESS: harbor.local
 
-  #     - name: Delete kubeconfig file
-  #       uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
-  #       if: always()    # MUST USE
+      - name: Create harbor-pull secret to staging
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/harbor_secrets_to_namespace@main
+        with:
+          IMAGEPULLSECRETS: harbor-pull
+          NAMESPACE: staging
+          HARBOR_ADDRESS: harbor.local
+
+      - name: Delete kubeconfig file
+        uses: http://gitea.local/admin/reusable-actions/kubernetes/delete_kubeconfig@main
+        if: always()    # MUST USE
 
   # ----------------------------------------------------------------
   # Job 1: Docker build and push image
