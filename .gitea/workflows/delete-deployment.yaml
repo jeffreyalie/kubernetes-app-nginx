@@ -14,6 +14,9 @@ on:
           - live
 
 env:
+  VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+  VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+  VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
   RELEASE_NAME: kubernetes-app-nginx
 
 jobs:
@@ -33,10 +36,6 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Fetch Kubeconfig from OpenBao
-        env:
-          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
         run: |
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
             -H "Content-Type: application/json" \
@@ -53,7 +52,7 @@ jobs:
           echo "Uninstalling from namespace: ${{ github.event.inputs.namespace }}"
 
           # Use --wait to ensure resources are actually gone before finishing
-          helm uninstall ${{ env.RELEASE_NAME }} \
+          helm uninstall "$RELEASE_NAME" \
             --namespace ${{ github.event.inputs.namespace }} \
             --wait || echo "Release not found, skipping."
 
