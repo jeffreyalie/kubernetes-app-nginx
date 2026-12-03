@@ -11,12 +11,6 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGEPULLSECRETS: harbor-pull
-  NAMESPACE: live
-  VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
-  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
-  ACCESS_URL: live.nginx.local
-  # Secrets from gitea repo level secrets
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
   VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
   VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}

@@ -11,18 +11,6 @@ on:
   workflow_dispatch:
 
 env:
-  # For docker build and push
-  HARBOR_ADDRESS: harbor.local
-  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-  IMAGE_TAG: pr-live-${{ github.run_number }}
-  RELEASE_NAME: kubernetes-app-nginx
-  # for helm and kubectl commands
-  IMAGEPULLSECRETS: harbor-pull
-  NAMESPACE: "dev staging"
-  VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
-  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
-  ACCESS_URL: live.nginx.local
-  # Secrets from gitea repo level secrets
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
   VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
   VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
