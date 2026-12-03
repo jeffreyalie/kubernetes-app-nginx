@@ -79,7 +79,7 @@ jobs:
     strategy:   # for
       max-parallel: 1
       fail-fast: true
-      matrix:   # condition count 
+      matrix:   # condition count
         include:
           - namespace: dev
             values_file: ./helm-chart/kubernetes-app-nginx/values-dev.yaml

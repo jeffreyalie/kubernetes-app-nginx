@@ -97,7 +97,7 @@ jobs:
       HARBOR_ADDRESS: harbor.local
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
       IMAGE_TAG: pr-live-${{ github.run_number }}
-    
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -133,7 +133,7 @@ jobs:
           echo "::add-mask::$HARBOR_PASSWORD"
 
           # Authenticate Docker to harbor using the retrieved credentials
-          printf '%s' "$HARBOR_PASSWORD" | docker login $HARBOR_ADDRESS \
+          printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
 
