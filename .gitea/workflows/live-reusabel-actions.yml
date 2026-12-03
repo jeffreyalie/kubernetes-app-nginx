@@ -27,10 +27,12 @@ jobs:
     needs: yaml-linting
     name: Create namespace secrets
     runs-on: ubuntu-latest        # or your self-hosted label
+
     env:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
     steps:
       - uses: azure/setup-kubectl@v4
 
@@ -58,6 +60,7 @@ jobs:
     needs: namespace-secrets
     uses: admin/reusable-workflows-kubernetes/.gitea/workflows/docker_build_push.yaml@main
     with:
+      HARBOR_ADDRESS: harbor.local
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
       IMAGE_TAG: pr-live-${{ github.run_number }}
     secrets:
