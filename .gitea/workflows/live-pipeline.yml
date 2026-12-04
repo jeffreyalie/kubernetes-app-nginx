@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - uses: azure/setup-kubectl@v4
-      - name: Login to OpenBao - fetch kubeconfig and harbor secrets
+      - name: Login to OpenBao - fetch kubeconfig - fetch harbor secrets
         run: |
           set -euo pipefail
 
