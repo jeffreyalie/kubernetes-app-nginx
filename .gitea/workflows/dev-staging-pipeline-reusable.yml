@@ -54,7 +54,8 @@ jobs:
   # Job 1: Docker build and push image
   # ----------------------------------------------------------------
   docker-build:
-    needs: yaml-linting
+    needs: namespace-secrets
+    name: Docker build and push image
     uses: admin/reusable-workflows-kubernetes/.gitea/workflows/docker_build_push.yaml@main
     with:
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
@@ -69,6 +70,7 @@ jobs:
   # ----------------------------------------------------------------
   deploy-image:
     needs: docker-build
+    name: Helm deploy image to dev and staging
 
     strategy:   # for
       max-parallel: 1
