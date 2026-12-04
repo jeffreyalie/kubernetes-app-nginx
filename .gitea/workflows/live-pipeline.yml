@@ -1,13 +1,5 @@
 name: (live) - complete
 
-# ------------------------------------------------------------------
-# Switch to push: trigger once you've validated this works:
-#
-# on:
-#   push:
-#     branches: [ main ]
-# ------------------------------------------------------------------
-on:
 on:
   # pull_request:
   #   types:
