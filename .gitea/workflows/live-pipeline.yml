@@ -27,8 +27,12 @@ on:
 
 env:
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-  VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-  VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+  IMAGEPULLSECRETS: harbor-pull
+  HARBOR_ADDRESS: harbor.local
+  IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
+  IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
+  RELEASE_NAME: kubernetes-app-nginx
+  HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
 
 jobs:
   # ----------------------------------------------------------------
@@ -49,39 +53,45 @@ jobs:
     needs: [yaml-linting]                 # use your lint job id(s)
 
     env:
-      IMAGEPULLSECRETS: harbor-pull
       NAMESPACE: live
-      HARBOR_ADDRESS: harbor.local
 
     steps:
       - uses: azure/setup-kubectl@v4
-      - name: Login to OpenBao
+      - name: Login to OpenBao - fetch kubeconfig - fetch harbor secrets - create harbor-pull secret in namespace
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           set -euo pipefail
 
+          : "${NAMESPACE:?NAMESPACE is required}"
+          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
+          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
+          : "${NAMESPACE:?NAMESPACE is required}"
+          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
+          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
+
+          # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
               | jq -r '.auth.client_token')
           [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
           echo "::add-mask::$T"
-          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-      - name: Fetch kubeconfig
-        run: |
-          set -euo pipefail
+          # fetch kubeconfig for kubectl
+          echo "Fetching kubeconfig for kubectl"
 
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
             | jq -r '.data.data.kubeconfig' > ~/.kube/config
           chmod 600 ~/.kube/config
-          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; } && echo "kubeconfig fetched successfully"
 
-      # Used by container to pull image from harbor via deployment.yaml
-      - name: fetch harbor-pull secret in namespaces
-        run: |
-          set -euo pipefail
-
+          # fetch harbor credentials for creating harbor-pull secret in namespace
           HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
           HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
@@ -91,20 +101,15 @@ jobs:
           done
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
-          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
-          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Create harbor-pull secret in namespace
-        run: |
-          set -euo pipefail
+          # create harbor-pull secret in namespace
+          kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
+            --docker-server="$HARBOR_ADDRESS" \
+            --docker-username="$HARBOR_USERNAME" \
+            --docker-password="$HARBOR_PASSWORD" \
+            -n "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 
-          for NS in $NAMESPACE; do
-            kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
-              --docker-server="$HARBOR_ADDRESS" \
-              --docker-username="$HARBOR_USERNAME" \
-              --docker-password="$HARBOR_PASSWORD" \
-              -n "$NS" --dry-run=client -o yaml | kubectl apply -f -
-          done
+          echo "harbor-pull secret applied in $NAMESPACE"
 
       - name: Cleanup
         if: always()
@@ -117,31 +122,30 @@ jobs:
     needs: namespace-secrets
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest
-    env:
-      HARBOR_ADDRESS: harbor.local
-      IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Login to OpenBao for runner to fetch secrets from Vault
+      - name: Login to OpenBao - fetch harbor credentials - docker login to harbor
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
-          # Authenticate with AppRole
           set -euo pipefail
 
+          # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
               | jq -r '.auth.client_token')
           [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
           echo "::add-mask::$T"
-          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-      - name: fetch Harbor credentials
-        run: |
-          set -euo pipefail
-
+          # fetch Harbor credentials
           HARBOR_SECRET=$(curl -fsSk \
             -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
@@ -155,13 +159,8 @@ jobs:
           # Mask credentials in workflow logs
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
-          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
-          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Authenticate Docker to Harbor
-        run: |
-          set -euo pipefail
-
+          # Authenticate Docker to Harbor
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
@@ -188,15 +187,12 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: build-docker-image
     runs-on: ubuntu-latest
+
     environment: live   # This job requires approval to run in the 'live' environment
 
     env:
-      IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
-      RELEASE_NAME: kubernetes-app-nginx
       NAMESPACE: live
       VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
-      HELM_CHART_PATH: ./helm-chart/kubernetes-app-nginx
       ACCESS_URL: live.nginx.local
 
     steps:
@@ -211,20 +207,27 @@ jobs:
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: login to OpenBao for runner to fetch secrets from Vault
+      - name: login to OpenBao - fetch kubeconfig
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           set -euo pipefail
 
+          : "${NAMESPACE:?NAMESPACE is required}"
+
+          # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
               | jq -r '.auth.client_token')
           [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
           echo "::add-mask::$T"
-          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-      - name: Fetch kubeconfig
-        run: |
-          set -euo pipefail
+          # fetch kubeconfig
 
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
@@ -236,6 +239,11 @@ jobs:
       - name: Deploy to live namespace
         run: |
           set -euo pipefail
+
+          : "${NAMESPACE:?NAMESPACE is required}"
+          : "${IMAGE_REPO:?IMAGE_REPO is required}"
+          : "${IMAGE_TAG:?IMAGE_TAG is required}"
+          : "${RELEASE_NAME:?RELEASE_NAME is required}"
 
           helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
             --namespace "$NAMESPACE" \
