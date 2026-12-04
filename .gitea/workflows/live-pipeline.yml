@@ -220,6 +220,8 @@ jobs:
 
       - name: Fetch kubeconfig
         run: |
+          set -euo pipefail
+
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
@@ -230,6 +232,7 @@ jobs:
       - name: Deploy to live namespace
         run: |
           set -euo pipefail
+
           helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
             --namespace "$NAMESPACE" \
             --create-namespace \
