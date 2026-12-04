@@ -96,6 +96,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+ 	
+      - name: Read image values
+        run: |
+          echo "IMAGE_TAG=$(yq '.image.tag' helm/kubernetes-app-nginx/values.yaml)" >> "$GITHUB_ENV"
+
       - name: Connect to Harbor via OpenBao credentials for docker push
         run: |
           # Authenticate with AppRole
