@@ -59,6 +59,7 @@ jobs:
     with:
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
       IMAGE_TAG: pr-${{ github.run_number }}
+      HARBOR_ADDRESS: harbor.local
     secrets:
       VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
