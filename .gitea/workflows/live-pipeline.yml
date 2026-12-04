@@ -107,7 +107,7 @@ jobs:
   # ----------------------------------------------------------------
   # Job 1: Build & push the Docker image (no approval needed)
   # ----------------------------------------------------------------
-  build:
+  build-docker-image:
     needs: namespace-secrets
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest
@@ -120,7 +120,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Connect to Harbor via OpenBao credentials for docker push
+      - name: Login to OpenBao for runner to fetch secrets from Vault
         run: |
           # Authenticate with AppRole
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -181,8 +181,9 @@ jobs:
   # ----------------------------------------------------------------
   deploy-live:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
-    needs: build
+    needs: build-docker-image
     runs-on: ubuntu-latest
+    environment: live   # This job requires approval to run in the 'live' environment
 
     env:
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
@@ -228,7 +229,6 @@ jobs:
 
       - name: Deploy to live namespace
         run: |
-          export KUBECONFIG=/tmp/kubeconfig
           set -euo pipefail
           helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
             --namespace "$NAMESPACE" \
