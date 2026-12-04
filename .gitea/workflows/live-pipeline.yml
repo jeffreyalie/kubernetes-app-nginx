@@ -87,6 +87,8 @@ jobs:
           done
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
+          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
+          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Create harbor-pull secret in namespace
         run: |
@@ -152,6 +154,8 @@ jobs:
           # Mask credentials in workflow logs
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
+          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
+          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Authenticate Docker to Harbor
         run: |
