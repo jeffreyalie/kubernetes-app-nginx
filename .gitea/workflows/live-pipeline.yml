@@ -8,9 +8,14 @@ name: (live) - complete
 #     branches: [ main ]
 # ------------------------------------------------------------------
 on:
-  pull_request:
-    branches:
-      - main
+on:
+  # pull_request:
+  #   types:
+  #     - opened
+  #     - synchronize
+  #     - reopened
+  #   branches:
+  #     - main
 
   # push:
   #   branches:
@@ -28,6 +33,7 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
@@ -36,6 +42,7 @@ jobs:
   # ----------------------------------------------------------------
   namespace-secrets:
     name: Create namespace secrets
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
 
@@ -94,15 +101,22 @@ jobs:
   # ----------------------------------------------------------------
   build:
     needs: namespace-secrets
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       HARBOR_ADDRESS: harbor.local
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      IMAGE_TAG: pr-live-${{ github.run_number }}
+      # IMAGE_TAG: pr-live-${{ github.run_number }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Read image tag
+        run: |
+          IMAGE_TAG=$(grep -E '^\s+tag:' ./helm-chart/kubernetes-app-nginx/values.yaml | head -n1 | awk '{print $2}' | tr -d '"'"'")
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "Using tag $IMAGE_TAG"
 
       - name: Connect to Harbor via OpenBao credentials for docker push
         run: |
@@ -158,6 +172,7 @@ jobs:
   # Job 2: Deploy to live  (requires 'live' environment approval)
   # ----------------------------------------------------------------
   deploy-live:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
 
