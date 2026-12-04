@@ -14,6 +14,16 @@ on:
   #     - main
 
   workflow_dispatch:
+    inputs:
+    IMAGE_TAG:
+      description: Harbor image tag to deploy
+      required: true
+      type: string
+    LINT_ONLY:
+      description: Run linting only (skip build and deployment)
+      required: true
+      type: boolean
+      default: false
 
 env:
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
@@ -25,7 +35,7 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
@@ -34,7 +44,7 @@ jobs:
   # ----------------------------------------------------------------
   namespace-secrets:
     name: Create namespace secrets
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
 
@@ -93,7 +103,7 @@ jobs:
   # ----------------------------------------------------------------
   build:
     needs: namespace-secrets
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest
     env:
       HARBOR_ADDRESS: harbor.local
@@ -164,7 +174,7 @@ jobs:
   # Job 2: Deploy to live  (requires 'live' environment approval)
   # ----------------------------------------------------------------
   deploy-live:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: build
     runs-on: ubuntu-latest
 
@@ -217,7 +227,7 @@ jobs:
       - name: Deploy to live namespace
         run: |
           export KUBECONFIG=/tmp/kubeconfig
-
+          set -euo pipefail
           helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
             --namespace "$NAMESPACE" \
             --create-namespace \
