@@ -55,8 +55,10 @@ jobs:
 
     steps:
       - uses: azure/setup-kubectl@v4
-      - name: Login to OpenBao
+      - name: Login to OpenBao - fetch kubeconfig and harbor secrets
         run: |
+          set -euo pipefail
+          
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
               | jq -r '.auth.client_token')
@@ -64,8 +66,7 @@ jobs:
           echo "::add-mask::$T"
           echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-      - name: Fetch kubeconfig
-        run: |
+          # fetch kubeconfig
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
@@ -73,11 +74,7 @@ jobs:
           chmod 600 ~/.kube/config
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
-      # Used by container to pull image from harbor via deployment.yaml
-      - name: fetch harbor-pull secret in namespaces
-        run: |
-          set -euo pipefail
-
+          # fetch harbor secrets
           HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
           HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
@@ -87,8 +84,6 @@ jobs:
           done
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
-          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
-          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Create harbor-pull secret in namespace
         run: |
@@ -122,8 +117,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Login to OpenBao for runner to fetch secrets from Vault
+      - name: Login to OpenBao - fetch harbor serets - login docker to harbor
         run: |
+          set -euo pipefail
+
           # Authenticate with AppRole
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
             -H "Content-Type: application/json" \
@@ -137,10 +134,7 @@ jobs:
 
               [ -n "$VAULT_TOKEN" ] && [ "$VAULT_TOKEN" != "null" ]
 
-      - name: fetch Harbor credentials
-        run: |
-          set -euo pipefail
-
+          # fetch Harbor credentials
           HARBOR_SECRET=$(curl -fsSk \
             -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
@@ -157,10 +151,7 @@ jobs:
           echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
           echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Authenticate Docker to Harbor
-        run: |
-          set -euo pipefail
-
+          # login docker to harbor
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
@@ -210,8 +201,10 @@ jobs:
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: login to OpenBao for runner to fetch secrets from Vault
+      - name: login to OpenBao - fetch kubconfig
         run: |
+          set -euo pipefail
+
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
             -H "Content-Type: application/json" \
             -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
@@ -221,10 +214,6 @@ jobs:
             echo "ERROR: OpenBao login failed"
             exit 1
           fi
-
-      - name: Fetch kubeconfig
-        run: |
-          set -euo pipefail
 
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
@@ -249,7 +238,6 @@ jobs:
 
       - name: Verify rollout
         run: |
-          export KUBECONFIG=/tmp/kubeconfig
           kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
 
           echo "$RELEASE_NAME" restarted successfully
@@ -257,7 +245,7 @@ jobs:
       - name: Cleanup kubeconfig
         if: always()
         run: |
-          rm -f /tmp/kubeconfig
+          rm -f ~/.kube/config
           echo "PR pipeline completed successfully"
           echo "Add $ACCESS_URL to your /etc/hosts file to access the app in live"
 
