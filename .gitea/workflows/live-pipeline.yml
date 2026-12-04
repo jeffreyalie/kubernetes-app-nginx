@@ -108,17 +108,11 @@ jobs:
     env:
       HARBOR_ADDRESS: harbor.local
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      # IMAGE_TAG: pr-live-${{ github.run_number }}
+      IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Read image tag
-        run: |
-          IMAGE_TAG=$(grep -E '^\s+tag:' ./helm-chart/kubernetes-app-nginx/values.yaml | head -n1 | awk '{print $2}' | tr -d '"'"'")
-          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
-          echo "Using tag $IMAGE_TAG"
 
       - name: Connect to Harbor via OpenBao credentials for docker push
         run: |
@@ -180,7 +174,7 @@ jobs:
 
     env:
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
-      IMAGE_TAG: pr-live-${{ github.run_number }}
+      IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
       RELEASE_NAME: kubernetes-app-nginx
       NAMESPACE: live
       VALUES_FILE: ./helm-chart/kubernetes-app-nginx/values-live.yaml
