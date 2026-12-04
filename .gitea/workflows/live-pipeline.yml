@@ -55,7 +55,7 @@ jobs:
 
     steps:
       - uses: azure/setup-kubectl@v4
-      - name: Login to OpenBao - fetch kubeconfig - fetch harbor secrets
+      - name: Login to OpenBao
         run: |
           set -euo pipefail
 
@@ -66,7 +66,10 @@ jobs:
           echo "::add-mask::$T"
           echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-          # fetch kubeconfig
+      - name: Fetch kubeconfig
+        run: |
+          set -euo pipefail
+
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
@@ -74,7 +77,11 @@ jobs:
           chmod 600 ~/.kube/config
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
-          # fetch harbor secrets
+      # Used by container to pull image from harbor via deployment.yaml
+      - name: fetch harbor-pull secret in namespaces
+        run: |
+          set -euo pipefail
+
           HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
           HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
@@ -84,6 +91,8 @@ jobs:
           done
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
+          echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
+          echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Create harbor-pull secret in namespace
         run: |
@@ -117,24 +126,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Login to OpenBao - fetch harbor serets - login docker to harbor
+      - name: Login to OpenBao for runner to fetch secrets from Vault
+        run: |
+          # Authenticate with AppRole
+          set -euo pipefail
+
+          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token')
+          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$T"
+          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
+
+      - name: fetch Harbor credentials
         run: |
           set -euo pipefail
 
-          # Authenticate with AppRole
-          VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-            -H "Content-Type: application/json" \
-            -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-            | jq -r '.auth.client_token')
-
-          if [ -z "$VAULT_TOKEN" ] || [ "$VAULT_TOKEN" = "null" ]; then
-            echo "ERROR: OpenBao login failed"
-            exit 1
-          fi
-
-              [ -n "$VAULT_TOKEN" ] && [ "$VAULT_TOKEN" != "null" ]
-
-          # fetch Harbor credentials
           HARBOR_SECRET=$(curl -fsSk \
             -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
@@ -151,7 +158,10 @@ jobs:
           echo "HARBOR_USERNAME=$HARBOR_USERNAME" >> "$GITHUB_ENV"
           echo "HARBOR_PASSWORD=$HARBOR_PASSWORD" >> "$GITHUB_ENV"
 
-          # login docker to harbor
+      - name: Authenticate Docker to Harbor
+        run: |
+          set -euo pipefail
+
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
@@ -201,19 +211,20 @@ jobs:
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: login to OpenBao - fetch kubconfig
+      - name: login to OpenBao for runner to fetch secrets from Vault
         run: |
           set -euo pipefail
 
-          VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-            -H "Content-Type: application/json" \
-            -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-            | jq -r '.auth.client_token')
+          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token')
+          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$T"
+          echo "VAULT_TOKEN=$T" >> "$GITHUB_ENV"
 
-          if [ -z "$VAULT_TOKEN" ] || [ "$VAULT_TOKEN" = "null" ]; then
-            echo "ERROR: OpenBao login failed"
-            exit 1
-          fi
+      - name: Fetch kubeconfig
+        run: |
+          set -euo pipefail
 
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
