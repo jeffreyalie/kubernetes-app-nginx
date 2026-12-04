@@ -15,15 +15,15 @@ on:
 
   workflow_dispatch:
     inputs:
-    IMAGE_TAG:
-      description: Harbor image tag to deploy
-      required: true
-      type: string
-    LINT_ONLY:
-      description: Run linting only (skip build and deployment)
-      required: true
-      type: boolean
-      default: false
+      IMAGE_TAG:
+        description: Harbor image tag to deploy
+        required: true
+        type: string
+      LINT_ONLY:
+        description: Run linting only (skip build and deployment)
+        required: true
+        type: boolean
+        default: false
 
 env:
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
