@@ -74,8 +74,10 @@ jobs:
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
       # Used by container to pull image from harbor via deployment.yaml
-      - name: Create harbor-pull secret in namespaces
+      - name: fetch harbor-pull secret in namespaces
         run: |
+          set -euo pipefail
+
           HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
           HARBOR_USERNAME=$(echo "$HARBOR_SECRET" | jq -r '.data.data.kube_username')
@@ -85,6 +87,10 @@ jobs:
           done
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
+
+      - name: Create harbor-pull secret in namespace
+        run: |
+          set -euo pipefail
 
           for NS in $NAMESPACE; do
             kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
@@ -129,7 +135,10 @@ jobs:
 
               [ -n "$VAULT_TOKEN" ] && [ "$VAULT_TOKEN" != "null" ]
 
-          # Retrieve Harbor credentials
+      - name: fetch Harbor credentials
+        run: |
+          set -euo pipefail
+
           HARBOR_SECRET=$(curl -fsSk \
             -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/harbor")
@@ -144,7 +153,10 @@ jobs:
           echo "::add-mask::$HARBOR_USERNAME"
           echo "::add-mask::$HARBOR_PASSWORD"
 
-          # Authenticate Docker to harbor using the retrieved credentials
+      - name: Authenticate Docker to Harbor
+        run: |
+          set -euo pipefail
+
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
@@ -193,9 +205,8 @@ jobs:
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: Fetch MicroK8s kubeconfig from OpenBao
+      - name: login to OpenBao for runner to fetch secrets from Vault
         run: |
-          # Authenticate with AppRole
           VAULT_TOKEN=$(curl -s -k -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
             -H "Content-Type: application/json" \
             -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
@@ -206,17 +217,14 @@ jobs:
             exit 1
           fi
 
-          # Fetch kubeconfig
-          curl -s -k \
-            -H "X-Vault-Token: ${VAULT_TOKEN}" \
+      - name: Fetch kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
-            | jq -r '.data.data.kubeconfig' > /tmp/kubeconfig
-
-          if [ ! -s /tmp/kubeconfig ]; then
-            echo "ERROR: kubeconfig fetch failed or empty"
-            exit 1
-          fi
-          echo "Kubeconfig fetched successfully"
+            | jq -r '.data.data.kubeconfig' > ~/.kube/config
+          chmod 600 ~/.kube/config
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
       - name: Deploy to live namespace
         run: |
