@@ -27,7 +27,7 @@ on:
 
 env:
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-  IMAGEPULLSECRETS: harbor-pull
+  imagePullSecrets: harbor-pull
   HARBOR_ADDRESS: harbor.local
   IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
   IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
@@ -100,17 +100,17 @@ jobs:
 
           # create harbor-pull secret in namespace
           : "${NAMESPACE:?NAMESPACE is required}"
-          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
+          : "${imagePullSecrets:?imagePullSecrets is required}"
           : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
           for NS in $NAMESPACE; do
-            if kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
+            if kubectl create secret docker-registry "$imagePullSecrets" \
                 --docker-server="$HARBOR_ADDRESS" \
                 --docker-username="$HARBOR_USERNAME" \
                 --docker-password="$HARBOR_PASSWORD" \
                 -n "$NS" --dry-run=client -o yaml | kubectl apply -f -; then
-              echo "$IMAGEPULLSECRETS secret applied in $NS"
+              echo "$imagePullSecrets secret applied in $NS"
             else
-              echo "ERROR: failed to apply $IMAGEPULLSECRETS secret in $NS"
+              echo "ERROR: failed to apply $imagePullSecrets secret in $NS"
               exit 1
             fi
           done
