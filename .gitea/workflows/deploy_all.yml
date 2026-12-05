@@ -27,7 +27,7 @@ on:
 
 env:
   VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-  imagePullSecrets: harbor-pull
+  imagePullSecrets: harbor-pull      # <----used by containerd to pull harbor image defined in deployment.yaml (imagePullSecrets: harbor-pull)
   HARBOR_ADDRESS: harbor.local
   IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
   IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
