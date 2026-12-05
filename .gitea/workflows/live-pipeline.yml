@@ -53,7 +53,7 @@ jobs:
     needs: [yaml-linting]                 # use your lint job id(s)
 
     env:
-      NAMESPACE: live
+      NAMESPACE: dev live staging
 
     steps:
       - uses: azure/setup-kubectl@v4
@@ -99,15 +99,21 @@ jobs:
           echo "::add-mask::$HARBOR_PASSWORD"
 
           # create harbor-pull secret in namespace
-          : "${HARBOR_USERNAME:?kube_username missing in homelab/data/harbor}"
-          : "${HARBOR_PASSWORD:?kube_password missing in homelab/data/harbor}"
-          kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
-            --docker-server="$HARBOR_ADDRESS" \
-            --docker-username="$HARBOR_USERNAME" \
-            --docker-password="$HARBOR_PASSWORD" \
-            -n "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-
-          echo "harbor-pull secret applied in $NAMESPACE"
+          : "${NAMESPACE:?NAMESPACE is required}"
+          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
+          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
+          for NS in $NAMESPACE; do
+            if kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
+                --docker-server="$HARBOR_ADDRESS" \
+                --docker-username="$HARBOR_USERNAME" \
+                --docker-password="$HARBOR_PASSWORD" \
+                -n "$NS" --dry-run=client -o yaml | kubectl apply -f -; then
+              echo "harbor-pull secret applied in $NS"
+            else
+              echo "ERROR: failed to apply harbor-pull secret in $NS"
+              exit 1
+            fi
+          done
 
       - name: Cleanup
         if: always()
@@ -165,6 +171,7 @@ jobs:
           # Authenticate Docker to Harbor
           : "${HARBOR_USERNAME:?kube_username missing in homelab/data/harbor}"
           : "${HARBOR_PASSWORD:?kube_password missing in homelab/data/harbor}"
+          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
