@@ -125,7 +125,7 @@ jobs:
   build-docker-image:
     needs: namespace-secrets
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_nginx_docker_build_push.yaml@main
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_docker_build_push.yaml@main
     with:
       HARBOR_ADDRESS: harbor.local
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
@@ -141,7 +141,7 @@ jobs:
   deploy-dev:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: build-docker-image
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_nginx.yaml@main
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_deploy_image.yaml@main
     with:
       NAMESPACE: dev
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
@@ -160,7 +160,7 @@ jobs:
   deploy-staging:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: deploy-dev
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_nginx.yaml@main
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_deploy_image.yaml@main
     with:
       NAMESPACE: staging
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
@@ -179,7 +179,7 @@ jobs:
   deploy-live:
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: deploy-staging
-    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_nginx.yaml@main
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_app_deploy_image.yaml@main
     with:
       NAMESPACE: live
       IMAGE_REPO: harbor.local/microk8s/kubernetes-app-nginx
