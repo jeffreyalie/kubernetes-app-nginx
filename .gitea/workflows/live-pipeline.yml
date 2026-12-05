@@ -71,12 +71,12 @@ jobs:
           : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
           # login to openbao and fetch vault token
-          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
               -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token')
-          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
-          echo "::add-mask::$T"
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
 
           # fetch kubeconfig for kubectl
           mkdir -p ~/.kube
@@ -84,7 +84,8 @@ jobs:
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
             | jq -r '.data.data.kubeconfig' > ~/.kube/config
           chmod 600 ~/.kube/config
-          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; } && echo "kubeconfig fetched successfully"
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
+          echo "kubeconfig fetched successfully"
 
           # fetch harbor credentials for creating harbor-pull secret in namespace
           HARBOR_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
@@ -139,12 +140,12 @@ jobs:
           : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
           # login to openbao and fetch vault token
-          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
               -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token')
-          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
-          echo "::add-mask::$T"
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
 
           # fetch Harbor credentials
           HARBOR_SECRET=$(curl -fsSk \
@@ -225,12 +226,12 @@ jobs:
           : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
           # login to openbao and fetch vault token
-          T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+           VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
               -H "Content-Type: application/json" \
               -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token')
-          [ -n "$T" ] && [ "$T" != "null" ] || { echo "OpenBao login failed"; exit 1; }
-          echo "::add-mask::$T"
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
 
           # fetch kubeconfig
           mkdir -p ~/.kube
