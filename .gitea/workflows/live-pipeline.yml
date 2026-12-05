@@ -66,12 +66,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          : "${NAMESPACE:?NAMESPACE is required}"
-          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
-          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
-          : "${NAMESPACE:?NAMESPACE is required}"
-          : "${IMAGEPULLSECRETS:?IMAGEPULLSECRETS is required}"
-          : "${HARBOR_ADDRESS:?HARBOR_ADDRESS is required}"
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
           # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -82,8 +79,6 @@ jobs:
           echo "::add-mask::$T"
 
           # fetch kubeconfig for kubectl
-          echo "Fetching kubeconfig for kubectl"
-
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
@@ -103,6 +98,8 @@ jobs:
           echo "::add-mask::$HARBOR_PASSWORD"
 
           # create harbor-pull secret in namespace
+          : "${HARBOR_USERNAME:?kube_username missing in homelab/data/harbor}"
+          : "${HARBOR_PASSWORD:?kube_password missing in homelab/data/harbor}"
           kubectl create secret docker-registry "$IMAGEPULLSECRETS" \
             --docker-server="$HARBOR_ADDRESS" \
             --docker-username="$HARBOR_USERNAME" \
@@ -137,6 +134,10 @@ jobs:
         run: |
           set -euo pipefail
 
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
           # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
               -H "Content-Type: application/json" \
@@ -161,6 +162,8 @@ jobs:
           echo "::add-mask::$HARBOR_PASSWORD"
 
           # Authenticate Docker to Harbor
+          : "${HARBOR_USERNAME:?kube_username missing in homelab/data/harbor}"
+          : "${HARBOR_PASSWORD:?kube_password missing in homelab/data/harbor}"
           printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_ADDRESS" \
             --username "$HARBOR_USERNAME" \
             --password-stdin
@@ -217,7 +220,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          : "${NAMESPACE:?NAMESPACE is required}"
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
           # login to openbao and fetch vault token
           T=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
@@ -228,7 +233,6 @@ jobs:
           echo "::add-mask::$T"
 
           # fetch kubeconfig
-
           mkdir -p ~/.kube
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/microk8s" \
@@ -258,7 +262,6 @@ jobs:
       - name: Verify rollout
         run: |
           kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
-
           echo "$RELEASE_NAME" restarted successfully
 
       - name: Cleanup kubeconfig
