@@ -108,9 +108,9 @@ jobs:
                 --docker-username="$HARBOR_USERNAME" \
                 --docker-password="$HARBOR_PASSWORD" \
                 -n "$NS" --dry-run=client -o yaml | kubectl apply -f -; then
-              echo "harbor-pull secret applied in $NS"
+              echo "$IMAGEPULLSECRETS secret applied in $NS"
             else
-              echo "ERROR: failed to apply harbor-pull secret in $NS"
+              echo "ERROR: failed to apply $IMAGEPULLSECRETS secret in $NS"
               exit 1
             fi
           done
