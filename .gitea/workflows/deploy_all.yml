@@ -55,7 +55,10 @@ jobs:
       NAMESPACE: "dev live staging"
 
     steps:
-      - uses: azure/setup-kubectl@v4
+      
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+      
       - name: Login to OpenBao - fetch kubeconfig - fetch harbor secrets - create harbor-pull secret in namespace
         env:
           VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
