@@ -46,8 +46,8 @@ jobs:
   # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
-    if: ${{ !inputs.LINT_ONLY }}
     name: Create namespace secrets
+    if: ${{ !inputs.LINT_ONLY }}
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
 
