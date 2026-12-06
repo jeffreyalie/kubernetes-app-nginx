@@ -48,7 +48,6 @@ jobs:
   namespace-secrets:
     if: ${{ !inputs.LINT_ONLY }}
     name: Create namespace secrets
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
 
