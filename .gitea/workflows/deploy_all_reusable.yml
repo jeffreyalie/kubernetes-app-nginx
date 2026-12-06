@@ -47,13 +47,13 @@ jobs:
   # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
-      name: Create namespace secrets
-      if: ${{ !inputs.LINT_ONLY }}
-      needs: go-linting
-      uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_namespace_secrets.yaml@main
-      with:
-        imagePullSecrets: harbor-pull
-        NAMESPACE: "dev staging live"
+    name: Create namespace secrets
+    if: ${{ !inputs.LINT_ONLY }}
+    needs: yaml-linting
+    uses: admin/reusable-workflows-kubernetes/.gitea/workflows/kubernetes_namespace_secrets.yaml@main
+    with:
+      imagePullSecrets: harbor-pull
+      NAMESPACE: "dev staging live"
 
   # ----------------------------------------------------------------
   # Job 2: Build & push the Docker image (no approval needed)
