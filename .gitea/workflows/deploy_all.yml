@@ -39,21 +39,20 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
   # ----------------------------------------------------------------
-  # Job 0.1: Create name space secrets used within microk8s
+  # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
     name: Create namespace secrets
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
+    if: ${{ !inputs.LINT_ONLY }}
     runs-on: ubuntu-latest        # or your self-hosted label
     needs: [yaml-linting]                 # use your lint job id(s)
 
     env:
-      NAMESPACE: dev live staging
+      NAMESPACE: "dev live staging"
 
     steps:
       - uses: azure/setup-kubectl@v4
@@ -120,11 +119,10 @@ jobs:
         run: rm -f ~/.kube/config
 
   # ----------------------------------------------------------------
-  # Job 1: Build & push the Docker image (no approval needed)
+  # Job 2: Build & push the Docker image (no approval needed)
   # ----------------------------------------------------------------
   build-docker-image:
     needs: namespace-secrets
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     runs-on: ubuntu-latest
 
     steps:
@@ -192,10 +190,9 @@ jobs:
         run: echo Built and pushed "$IMAGE_REPO:$IMAGE_TAG" successfully
 
   # ----------------------------------------------------------------
-  # Job 2: Deploy to dev  (requires 'dev' environment approval)
+  # Job 3: Deploy to dev  (requires 'dev' environment approval)
   # ----------------------------------------------------------------
   deploy-dev:
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: build-docker-image
     runs-on: ubuntu-latest
 
@@ -286,10 +283,9 @@ jobs:
           echo Deployment name is "$RELEASE_NAME"
           echo Access URL is "$ACCESS_URL"
   # ----------------------------------------------------------------
-  # Job 3: Deploy to staging  (requires 'staging' environment approval)
+  # Job 4: Deploy to staging  (requires 'staging' environment approval)
   # ----------------------------------------------------------------
   deploy-staging:
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: deploy-dev
     runs-on: ubuntu-latest
 
@@ -380,10 +376,9 @@ jobs:
           echo Deployment name is "$RELEASE_NAME"
           echo Access URL is "$ACCESS_URL"
   # ----------------------------------------------------------------
-  # Job 4: Deploy to live  (requires 'live' environment approval)
+  # Job 5: Deploy to live  (requires 'live' environment approval)
   # ----------------------------------------------------------------
   deploy-live:
-    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.LINT_ONLY) }}
     needs: deploy-staging
     runs-on: ubuntu-latest
 
