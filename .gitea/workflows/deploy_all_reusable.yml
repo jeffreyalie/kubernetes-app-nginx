@@ -42,14 +42,15 @@ jobs:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
+
   # ----------------------------------------------------------------
   # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
     name: Create namespace secrets
     if: ${{ !inputs.LINT_ONLY }}
-    runs-on: ubuntu-latest        # or your self-hosted label
-    needs: [yaml-linting]                 # use your lint job id(s)
+    runs-on: ubuntu-latest
+    needs: yaml-linting
 
     env:
       NAMESPACE: "dev live staging"
