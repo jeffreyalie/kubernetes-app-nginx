@@ -42,6 +42,7 @@ jobs:
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart/kubernetes-app-nginx"
+ 
   # ----------------------------------------------------------------
   # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
