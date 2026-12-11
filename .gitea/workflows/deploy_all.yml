@@ -56,8 +56,8 @@ jobs:
 
     steps:
 
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
+      # - name: Install kubectl
+      #   uses: azure/setup-kubectl@v4
 
       - name: Login to OpenBao - fetch kubeconfig - fetch harbor secrets - create harbor-pull secret in namespace
         env:
@@ -223,13 +223,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install helm
-        uses: azure/setup-helm@v4
-        with:
-          version: 'v3.16.4'
+      # - name: Install helm
+      #   uses: azure/setup-helm@v4
+      #   with:
+      #     version: 'v3.16.4'
 
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
+      # - name: Install kubectl
+      #   uses: azure/setup-kubectl@v4
 
       - name: login to OpenBao - fetch kubeconfig
 
@@ -316,13 +316,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install helm
-        uses: azure/setup-helm@v4
-        with:
-          version: 'v3.16.4'
+      # - name: Install helm
+      #   uses: azure/setup-helm@v4
+      #   with:
+      #     version: 'v3.16.4'
 
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
+      # - name: Install kubectl
+      #   uses: azure/setup-kubectl@v4
 
       - name: login to OpenBao - fetch kubeconfig
 
@@ -409,13 +409,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install helm
-        uses: azure/setup-helm@v4
-        with:
-          version: 'v3.16.4'
+      # - name: Install helm
+      #   uses: azure/setup-helm@v4
+      #   with:
+      #     version: 'v3.16.4'
 
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
+      # - name: Install kubectl
+      #   uses: azure/setup-kubectl@v4
 
       - name: login to OpenBao - fetch kubeconfig
 
